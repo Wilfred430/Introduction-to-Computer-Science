@@ -9,23 +9,55 @@
 #include <ctime>
 using namespace std;
 
-// 宣告各種函式
-void SetColor(int color = 7); // 設定文字顏色
-void Gamestartanimation();    // 遊戲開始動畫
-void show_frame(char dot[][7]); // 顯示遊戲框架
-void initialize(char dot[][7]); // 初始化棋盤
-void dot_set(char arrow[7], char dot[][7], bool, bool); // 放置棋子並判斷勝負
-void refresh(char arrow[7]); // 重設箭頭
-void player1turn(char arrow[7], char dot[][7]); // 玩家1回合
-void player2turn(char arrow[7], char dot[][7]); // 玩家2回合或機器人回合
-void fullcheck(char dot[][7], char arrow[7]); // 檢查某一行是否已滿
-void fullline(char dot[][7], char arrow[7]); // 檢查所有行是否已滿
-void END(bool, bool); // 結束遊戲
-void gotoxy(int xpos, int ypos); // 移動游標位置
-void tie(); // 平手處理
-void showMsg(); // 顯示訊息（未實作）
+// =====================
+// 全域變數與函式宣告
+// =====================
+
+// 設定文字顏色（預設為7，白色）
+void SetColor(int color = 7);
+
+// 遊戲開始動畫
+void Gamestartanimation();
+
+// 顯示遊戲框架與棋盤
+void show_frame(char dot[][7]);
+
+// 初始化棋盤（全部設為空白）
+void initialize(char dot[][7]);
+
+// 放置棋子並判斷勝負
+void dot_set(char arrow[7], char dot[][7], bool, bool);
+
+// 重設箭頭（全部設為空白）
+void refresh(char arrow[7]);
+
+// 玩家1回合
+void player1turn(char arrow[7], char dot[][7]);
+
+// 玩家2回合或機器人回合
+void player2turn(char arrow[7], char dot[][7]);
+
+// 檢查某一行是否已滿
+void fullcheck(char dot[][7], char arrow[7]);
+
+// 檢查所有行是否已滿
+void fullline(char dot[][7], char arrow[7]);
+
+// 結束遊戲
+void END(bool, bool);
+
+// 移動游標位置
+void gotoxy(int xpos, int ypos);
+
+// 平手處理
+void tie();
+
+// 顯示訊息（未實作）
+void showMsg();
+
+// 遊戲狀態相關全域變數
 bool changeplayer = false; // 是否換玩家
-bool warning = false;      // 是否警告
+bool warning = false;      // 是否警告（有三顆連線）
 bool robot = false;        // 是否為機器人模式
 int num = 1;               // 棋子數量計數
 int count = 0;             // 連線計數
@@ -34,14 +66,17 @@ int Gap = 0;               // 玩家1超時累積時間
 int Gapk = 0;              // 玩家2超時累積時間
 int timelimit = 15;        // 每回合時間限制（秒）
 
+// =====================
+// 主程式入口
+// =====================
 int main()
 {
-    // 初始化 Skip 陣列
+    // 初始化每一行是否已滿的狀態
     for (int i = 0; i < 7; i++)
     {
         Skip[i] = 0;
     }
-    system("color 0E"); // 設定初始顏色
+    system("color 0E"); // 設定初始顏色（黃色底）
     HANDLE handle = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_CURSOR_INFO CursorInfo;
     GetConsoleCursorInfo(handle, &CursorInfo);
@@ -53,12 +88,12 @@ int main()
     string startext, nulltext, modeltext;
 
     Gamestartanimation(); // 顯示開始動畫
-    system("color 0F");   // 設定顏色
+    system("color 0F");   // 設定顏色（白底）
 
-    // 遊戲主選單迴圈
+    // 遊戲主選單迴圈，等待玩家按下任意鍵
     while (1)
     {
-        if (kbhit()) // 檢查是否有按鍵輸入
+        if (kbhit())
             break;
         text.open("Game_start.txt"); // 讀取開始畫面文字檔
         cout << endl << endl << endl;
@@ -68,14 +103,14 @@ int main()
             cout << "  " << startext << endl;
         }
         Sleep(600);
-        text.close();  // 關閉檔案
-        system("cls"); // 清除畫面
+        text.close();
+        system("cls");
         Sleep(200);
     }
-    // 選擇模式迴圈
+    // 選擇模式迴圈（Q/q：雙人模式，E/e：機器人模式）
     while (1)
     {
-        if (kbhit()) // 檢查是否有按鍵輸入
+        if (kbhit())
         {
             c = getch();
             if (c == 81 || c == 113) // Q/q：雙人模式
@@ -101,82 +136,64 @@ int main()
             cout << "     " << modeltext << endl;
         }
         Sleep(600);
-        text.close();  // 關閉檔案
-        system("cls"); // 清除畫面
+        text.close();
+        system("cls");
         Sleep(200);
     }
     return 0;
 }
 
+// =====================
 // 顯示遊戲框架及棋盤
-void show_frame(char dot[][7]) // �@��:�L�X�C�������ѽL�H�θԲӸ��
+// =====================
+void show_frame(char dot[][7])
 {
     int i, j, time = 1;
-
+    // 依照設計顯示棋盤外框與每一格內容
     for (i = 1; i <= 17; i++)
     {
         if (i % 3 == 1)
         {
+            // 顯示橫線
             cout << "   |";
             for (j = 0; j < 7; j++)
             {
                 cout << "       |";
             }
-            if (i == 4)
-            {
-                cout << "   "
-                     << "|                |";
-            }
-            if (i == 7)
-            {
-                cout << "   "
-                     << "|                |";
-            }
-            if (i == 10)
-            {
-                cout << "   "
-                     << "\\----------------/";
-            }
+            // 顯示說明區
+            if (i == 4) cout << "   |                |";
+            if (i == 7) cout << "   |                |";
+            if (i == 10) cout << "   \\----------------/";
             cout << endl;
         }
         else if (i % 3 == 2)
         {
-            cout << "  " << time << "|"; // �C��
+            // 顯示行號
+            cout << "  " << time << "|";
             for (j = 0; j < 7; j++)
             {
-                // cout << "   " << dot[(i - 2) / 3][j] << "   |"; // �Nchar array��i�Ů椤
-
                 cout << "  ";
+                // 根據棋子顏色設定顏色
                 if (dot[(i - 2) / 3][j] == 'X')
-                    SetColor(170);
+                    SetColor(170); // 玩家1
                 else if (dot[(i - 2) / 3][j] == 'O')
-                    SetColor(187);
+                    SetColor(187); // 玩家2/機器人
                 else if (dot[(i - 2) / 3][j] == 'A')
-                    SetColor(204);
+                    SetColor(204); // 連線標記
                 cout << "   ";
                 SetColor();
                 cout << "  |";
             }
-            if (i == 8)
-            {
-                cout << "   "
-                     << "|                |";
-            }
-            if (i == 5)
-            {
-                cout << "   "
-                     << "|                |";
-            }
-            if (i == 2)
-            {
-                cout << "   "
-                     << "/----------------\\";
-            }
+            // 顯示說明區
+            if (i == 8) cout << "   |                |";
+            if (i == 5) cout << "   |                |";
+            if (i == 2) cout << "   /----------------\\";
             time++;
             cout << endl;
         }
         else if (i % 3 == 0 && robot == false)
         {
+            // 顯示底線與玩家說明
             cout << "   |";
             for (j = 0; j < 7; j++)
             {
@@ -184,45 +201,29 @@ void show_frame(char dot[][7]) // �@��:�L�X�C�������ѽ
             }
             if (i == 3)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(170);
-                cout << "   ";
-                SetColor();
-                cout << " is Player 1|";
+                cout << "   | "; SetColor(170); cout << "   "; SetColor(); cout << " is Player 1|";
             }
             if (i == 6)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(187);
-                cout << "   ";
-                SetColor();
-                cout << " is Player 2|";
+                cout << "   | "; SetColor(187); cout << "   "; SetColor(); cout << " is Player 2|";
             }
             if (i == 9)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(204);
-                cout << "   ";
-                SetColor();
-                cout << " is Endline |";
+                cout << "   | "; SetColor(204); cout << "   "; SetColor(); cout << " is Endline |";
             }
             if (i == 12)
             {
-                cout << "   "
-                     << "Player 1 : A / D ";
+                cout << "   Player 1 : A / D ";
             }
             if (i == 15)
             {
-                cout << "   "
-                     << "Player 2 : L / R";
+                cout << "   Player 2 : L / R";
             }
             cout << endl;
         }
         else if (i % 3 == 0 && robot == true)
         {
+            // 顯示底線與機器人說明
             cout << "   |";
             for (j = 0; j < 7; j++)
             {
@@ -230,39 +231,24 @@ void show_frame(char dot[][7]) // �@��:�L�X�C�������ѽ
             }
             if (i == 3)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(170);
-                cout << "   ";
-                SetColor();
-                cout << " is Player  |";
+                cout << "   | "; SetColor(170); cout << "   "; SetColor(); cout << " is Player  |";
             }
             if (i == 6)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(187);
-                cout << "   ";
-                SetColor();
-                cout << " is Robot   |";
+                cout << "   | "; SetColor(187); cout << "   "; SetColor(); cout << " is Robot   |";
             }
             if (i == 9)
             {
-                cout << "   "
-                     << "| ";
-                SetColor(204);
-                cout << "   ";
-                SetColor();
-                cout << " is Endline |";
+                cout << "   | "; SetColor(204); cout << "   "; SetColor(); cout << " is Endline |";
             }
             if (i == 12)
             {
-                cout << "   "
-                     << "Player : A / D ";
+                cout << "   Player : A / D ";
             }
             cout << endl;
         }
     }
+    // 顯示底部橫線與欄位編號
     cout << "   ";
     for (i = 0; i < 7; i++)
     {
@@ -272,14 +258,16 @@ void show_frame(char dot[][7]) // �@��:�L�X�C�������ѽ
     cout << "       1";
     for (i = 2; i < 8; i++)
     {
-        cout << setw(8) << i; // �U�誺���
+        cout << setw(8) << i;
     }
     cout << endl;
     return;
 }
 
+// =====================
 // 初始化棋盤（全部設為空白）
-void initialize(char dot[][7]) // ��l�ƹC��(�Ȧb�C�����}�Y)
+// =====================
+void initialize(char dot[][7])
 {
     for (int i = 0; i < 6; i++)
     {
@@ -290,60 +278,54 @@ void initialize(char dot[][7]) // ��l�ƹC��(�Ȧb�C�����}
     }
 }
 
+// =====================
 // 重設箭頭（全部設為空白）
+// =====================
 void refresh(char arrow[7])
-{ // �Q�k:�N�b�Y��s���Ů��Aassignment�b�Y�Ÿ��i�h
+{
     for (int i = 0; i < 7; i++)
     {
         arrow[i] = ' ';
     }
 }
 
-void player1turn(char arrow[7], char dot[][7]) // ���a1���^�X
+// =====================
+// 玩家1回合邏輯
+// =====================
+void player1turn(char arrow[7], char dot[][7])
 {
     vector<int> full_line1;
-    fullline(dot, arrow); // �Y�ɬ���������w��
-    refresh(arrow);
-    gotoxy(0, 0);
+    fullline(dot, arrow); // 檢查所有行是否已滿
+    refresh(arrow);       // 重設箭頭
+    gotoxy(0, 0);         // 游標回到左上
     changeplayer = true;
     bool player1 = true, player2 = false, fault = false;
     int k = 0, i;
     int Ch = 0;
-    char c = 33;            // �L��L�ت��A�u�O�n�׶}Space��ASCII code
-    arrow[0] = 'V';         // ��l�ƽb�Y����m
-    int start = time(NULL); // �i�Ӯɪ�time
+    char c = 33;            // 初始值，非空白鍵
+    arrow[0] = 'V';         // 初始箭頭在第一欄
+    int start = time(NULL); // 回合開始時間
     int passtime;
+    // 顯示回合提示
     if (robot == false)
-    {
-        cout << endl
-             << "�m Round Player 1 �n" << endl
-             << endl;
-    }
+        cout << endl << "【 Round Player 1 】" << endl << endl;
     else
+        cout << endl << "【 Round Player 】" << endl << endl;
+    cout << setw(8) << arrow[0] << endl;
+    show_frame(dot); // 顯示棋盤
+    // 顯示警告（對手有三顆連線）
+    if (robot == false && warning)
     {
-        cout << endl
-             << "�m Round Player �n" << endl
-             << endl;
+        gotoxy(0, 25);
+        cout << "    Player 2 has 3 in a row !                           ";
     }
-    cout << setw(8) << arrow[0] << endl; // �L�X�b�Y
-    show_frame(dot);                     // ��{����
-    if (robot == false)
+    else if (robot == true && warning)
     {
-        if (warning) // warning function�ʴ��O�_��観�T��s�@�u
-        {
-            gotoxy(0, 25);
-            cout << "    Player 2 has 3 in a row !                           ";
-        }
+        gotoxy(0, 25);
+        cout << "    Robot has 3 in a row !                              ";
     }
-    else
-    {
-        if (warning) // warning function�ʴ��O�_��観�T��s�@�u
-        {
-            gotoxy(0, 25);
-            cout << "    Robot has 3 in a row !                              ";
-        }
-    }
-    while (c != 32) // �j��A������U�ť��� (Space ascii code��32)
+    // 玩家操作迴圈（直到按下空白鍵）
+    while (c != 32)
     {
         passtime = (time(NULL) - start) + Gap;
         if ((timelimit - passtime) >= 0)
@@ -353,6 +335,7 @@ void player1turn(char arrow[7], char dot[][7]) // ���a1���^�X
         }
         else
         {
+            // 超時自動隨機選擇一欄
             for (int i = 0; i < 7; i++)
             {
                 if (Skip[i] == 0)
@@ -363,104 +346,81 @@ void player1turn(char arrow[7], char dot[][7]) // ���a1���^�X
             srand(time(NULL));
             k = full_line1[rand() % (full_line1.size())];
             full_line1.clear();
-            Sleep(1000); // �q���H���U�Ѯɶ�
+            Sleep(1000);
             refresh(arrow);
             system("cls");
-            arrow[k] = 'V'; // ��s��NK��lassignment�X�b�Y
+            arrow[k] = 'V';
             if (robot == false)
-            {
-                cout << endl
-                     << "�m Round Player 1 �n" << endl
-                     << endl;
-            }
+                cout << endl << "【 Round Player 1 】" << endl << endl;
             else
-            {
-                cout << endl
-                     << "�m Round Player �n" << endl
-                     << endl;
-            }
+                cout << endl << "【 Round Player 】" << endl << endl;
             for (int i = 0; i < 7; i++)
                 cout << setw(8) << arrow[i];
             cout << endl;
             show_frame(dot);
-            if (num == 42)                         // �ѽL��
-                tie();                             // �I�s����e���õ����C��
-            dot_set(arrow, dot, player1, player2); // �U�l�çP�_�O�_�s�u�å�bool�P�_�Oplayer1���^�X
+            if (num == 42) tie();
+            dot_set(arrow, dot, player1, player2);
             refresh(arrow);
             gotoxy(0, 0);
-            num++; // �O���U�X�Ӥl
+            num++;
             player2turn(arrow, dot);
         }
         if (kbhit())
         {
-            c = getch(); // getch��Ƨ���L��input
+            c = getch();
             gotoxy(0, 25);
             cout << "                                          ";
             if (c != 32)
-                refresh(arrow); // �]��input�u�঳AD RL space �T�ءA�ҥH���O���ʤ�V�N�O���l
-            else                // �O��Space��N���}while�M��U�l�b�̤U�@�h
-            {
+                refresh(arrow);
+            else
                 break;
-            }
             fault = false;
             switch (c)
             {
             case 65:
-            case 97: // �� �j�p�gD
+            case 97: // A/a 左移
                 if (k != 0)
                     k--;
                 else
-                    k = 6; // �Ϥ�V���X�b�Y
+                    k = 6;
                 break;
             case 68:
-            case 100: // �k  �j�p�gA
+            case 100: // D/d 右移
                 if (k != 6)
                     k++;
                 else
-                    k = 0; // �Ϥ�V���X�b�Y
+                    k = 0;
                 break;
             default:
-                fault = true; // �P�_���S�������L����
+                fault = true;
             }
             gotoxy(0, 0);
-            arrow[k] = 'V'; // ��s��NK��lassignment�X�b�Y
+            arrow[k] = 'V';
             if (robot == false)
-            {
-                cout << endl
-                     << "�m Round Player 1 �n" << endl
-                     << endl;
-            }
+                cout << endl << "【 Round Player 1 】" << endl << endl;
             else
-            {
-                cout << endl
-                     << "�m Round Player �n" << endl
-                     << endl;
-            }
+                cout << endl << "【 Round Player 】" << endl << endl;
             for (int i = 0; i < 7; i++)
                 cout << setw(8) << arrow[i];
             cout << endl;
             show_frame(dot);
             if (fault)
             {
-                // �Y�S����|��bug (�|���������ݨ�U�责�ܦr)
                 gotoxy(0, 25);
-                cout << "    �m Please only press A / a or D / d �n";
-            } /*else
-             {
-                 gotoxy(0,25);
-                 cout << "                                          ";
-             }*/
+                cout << "    【 Please only press A / a or D / d 】";
+            }
         }
     }
-    if (num != 42)             // �D����
-        fullcheck(dot, arrow); // �T�{�O�_���� fullcheck�|�^��changeplayer���L�ȨӨM�w�O�_�洫player
+    // 放置棋子並判斷是否換玩家
+    if (num != 42)
+        fullcheck(dot, arrow);
     dot_set(arrow, dot, player1, player2);
     refresh(arrow);
     gotoxy(0, 0);
     passtime = time(NULL) - start + Gap;
     if (changeplayer || passtime <= 0)
     {
-        num++; // �O���U�X�Ӥl
+        num++;
         Gap = 0;
         player2turn(arrow, dot);
     }
@@ -471,11 +431,14 @@ void player1turn(char arrow[7], char dot[][7]) // ���a1���^�X
     }
 }
 
+// =====================
+// 玩家2回合或機器人回合邏輯
+// =====================
 void player2turn(char arrow[7], char dot[][7])
 {
     vector<int> full_line2;
     fullline(dot, arrow);
-    char robot_arrow[7]; // ���q���b�Y���@��
+    char robot_arrow[7];
     char player2_arrow[7];
     refresh(robot_arrow);
     gotoxy(0, 0);
@@ -487,44 +450,26 @@ void player2turn(char arrow[7], char dot[][7])
     int start = time(NULL);
     int passtime;
     if (robot == false)
-    {
-        cout << endl
-             << "�m Round Player 2 �n" << endl
-             << endl;
-    }
+        cout << endl << "【 Round Player 2 】" << endl << endl;
     else
-    {
-        cout << endl
-             << "�m Round Robot  �n" << endl
-             << endl;
-    }
+        cout << endl << "【 Round Robot  】" << endl << endl;
     if (num % 2 == 0)
-    {
-        // system("cls");
-        // cout<<endl<<"�m Round Player 2 �n"<<endl<<endl;
         cout << setw(8) << arrow[0] << endl;
-    }
     show_frame(dot);
-    if (robot == false)
+    if (robot == false && warning)
     {
-        if (warning)
-        {
-            gotoxy(0, 25);
-            cout << "     Player 1 has 3 in a row !                                     ";
-        }
+        gotoxy(0, 25);
+        cout << "     Player 1 has 3 in a row !                                     ";
     }
-    else
+    else if (robot == true && warning)
     {
-        if (warning)
-        {
-            gotoxy(0, 25);
-            cout << "     Player has 3 in a row !                                      ";
-        }
+        gotoxy(0, 25);
+        cout << "     Player has 3 in a row !                                      ";
     }
 
+    // 玩家2操作
     if (robot == false)
     {
-
         while (c != 32)
         {
             passtime = (time(NULL) - start) + Gapk;
@@ -535,6 +480,7 @@ void player2turn(char arrow[7], char dot[][7])
             }
             else
             {
+                // 超時自動隨機選擇一欄
                 for (int i = 0; i < 7; i++)
                 {
                     if (Skip[i] == 0)
@@ -545,32 +491,23 @@ void player2turn(char arrow[7], char dot[][7])
                 srand(time(NULL));
                 k = full_line2[rand() % (full_line2.size())];
                 full_line2.clear();
-                Sleep(1000); // �q���H���U�Ѯɶ�
+                Sleep(1000);
                 refresh(arrow);
                 system("cls");
-                arrow[k] = 'T'; // ��s��NK��lassignment�X�b�Y
+                arrow[k] = 'T';
                 if (robot == false)
-                {
-                    cout << endl
-                         << "�m Round Player 2 �n" << endl
-                         << endl;
-                }
+                    cout << endl << "【 Round Player 2 】" << endl << endl;
                 else
-                {
-                    cout << endl
-                         << "�m Round Robot  �n" << endl
-                         << endl;
-                }
+                    cout << endl << "【 Round Robot  】" << endl << endl;
                 for (int i = 0; i < 7; i++)
                     cout << setw(8) << arrow[i];
                 cout << endl;
                 show_frame(dot);
-                if (num == 42)
-                    tie();
+                if (num == 42) tie();
                 dot_set(arrow, dot, player1, player2);
                 refresh(arrow);
                 gotoxy(0, 0);
-                num++; // �O���U�X�Ӥl
+                num++;
                 player1turn(arrow, dot);
             }
             if (kbhit())
@@ -582,19 +519,17 @@ void player2turn(char arrow[7], char dot[][7])
                 if (c != 32)
                     refresh(arrow);
                 else
-                {
                     break;
-                }
                 fault = false;
                 switch (c)
                 {
-                case 75: // ����
+                case 75: // 左鍵
                     if (k != 0)
                         k--;
                     else
                         k = 6;
                     break;
-                case 77: // �k��
+                case 77: // 右鍵
                     if (k != 6)
                         k++;
                     else
@@ -605,9 +540,7 @@ void player2turn(char arrow[7], char dot[][7])
                 }
                 gotoxy(0, 0);
                 arrow[k] = 'V';
-                cout << endl
-                     << "�m Round Player 2 �n" << endl
-                     << endl;
+                cout << endl << "【 Round Player 2 】" << endl << endl;
                 for (int i = 0; i < 7; i++)
                 {
                     player2_arrow[i] = arrow[i];
@@ -621,13 +554,13 @@ void player2turn(char arrow[7], char dot[][7])
                 if (fault)
                 {
                     gotoxy(0, 24);
-                    cout << endl
-                         << "    �m Please only press Left or Right �n";
+                    cout << endl << "    【 Please only press Left or Right 】";
                     fault = false;
                 }
             }
         }
     }
+    // 機器人操作
     else if (robot == true)
     {
         for (int i = 0; i < 7; i++)
@@ -641,13 +574,11 @@ void player2turn(char arrow[7], char dot[][7])
         k = full_line2[rand() % (full_line2.size())];
         full_line2.clear();
         srand(time(NULL));
-        Sleep((rand() % 1501) + 500); // �q���H���U�Ѯɶ� 1.5 ~ 2 sec
+        Sleep((rand() % 1501) + 500); // 隨機延遲 0.5~2 秒
         refresh(arrow);
         system("cls");
         arrow[k] = 'V';
-        cout << endl
-             << "�m Round Robot �n" << endl
-             << endl;
+        cout << endl << "【 Round Robot 】" << endl << endl;
         for (int i = 0; i < 7; i++)
         {
             robot_arrow[i] = arrow[i];
@@ -659,9 +590,10 @@ void player2turn(char arrow[7], char dot[][7])
         cout << endl;
         show_frame(dot);
     }
+    // 放置棋子並判斷是否換玩家
     if (num != 42)
-        fullcheck(dot, arrow);             // �˴��O�_����
-    dot_set(arrow, dot, player1, player2); // �U�l�çP�_player2�O�_�ӥX��bool�P�_�O�_��player2���^�X
+        fullcheck(dot, arrow);
+    dot_set(arrow, dot, player1, player2);
     refresh(arrow);
     gotoxy(0, 0);
     passtime = time(NULL) - start + Gapk;
@@ -678,11 +610,15 @@ void player2turn(char arrow[7], char dot[][7])
     }
 }
 
+// =====================
+// 放置棋子並判斷勝負
+// =====================
 void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
 {
     int x;
     int y;
-    warning = false; // ��l��
+    warning = false; // 重設警告
+    // 找出箭頭所在欄位，並將棋子放到最底部空格
     for (int i = 0; i < 7; i++)
     {
         if (*(arrow + i) == 'V' || *(arrow + i) == 'T')
@@ -691,31 +627,27 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
             for (int k = 6; k >= 0; k--)
             {
                 if ((*(*(dot + k) + i)) == ' ')
-                { // �ѤU���W�P�_�O�_�ศ�l
+                {
                     if (player1 && !player2)
-                    { // player1���^�X
                         (*(*(dot + k) + i)) = 'X';
-                    }
                     else if (player2 && !player1)
-                    { // player2���^�X
                         (*(*(dot + k) + i)) = 'O';
-                    }
                     y = k;
                     break;
                 }
             }
         }
     }
+    // 以下為判斷是否有連線（斜線、橫線、直線），若有則標記並結束遊戲
+    // 斜線（左下到右上）
     count = 0;
     int i, j;
-    for (i = 0; i < 4; i++) // �H�U���@�s�ꪺ�P�_�s�u�{��
+    for (i = 0; i < 4; i++)
     {
         if (y + i < 6 && x - i >= 0)
         {
-            if (dot[y][x] != dot[y + i][x - i]) // ���U
-            {
+            if (dot[y][x] != dot[y + i][x - i])
                 break;
-            }
             else if (x - i == 0 || y + i == 5)
             {
                 count++;
@@ -731,10 +663,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         if (y + i >= 0 && x + i <= 6)
         {
-            if (dot[y][x] != dot[y - i][x + i]) // �k�W
-            {
+            if (dot[y][x] != dot[y - i][x + i])
                 break;
-            }
             else if (x + i == 6 || y - i == 0)
             {
                 count++;
@@ -748,14 +678,13 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     }
     if (count >= 4)
     {
+        // 標記連線
         for (i = 1; i < 7; i++)
         {
             if (x - i >= 0 && y + i <= 6)
             {
-                if (dot[y][x] != dot[y + i][x - i]) // ���U
-                {
+                if (dot[y][x] != dot[y + i][x - i])
                     break;
-                }
                 else if (x - i == 0 || y + i == 5)
                 {
                     dot[y + i][x - i] = 'A';
@@ -771,13 +700,11 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (x + i <= 6 && y - i >= 0)
             {
-                if (dot[y][x] != dot[y - i][x + i]) // �k�W
-                {
+                if (dot[y][x] != dot[y - i][x + i])
                     break;
-                }
                 else if (x + i == 6 || y - i == 0)
                 {
-                    dot[y - i][x + i] = 'A'; // �sA�H��K�b����|�l�s�u���ର����
+                    dot[y - i][x + i] = 'A';
                     break;
                 }
                 else if (dot[y][x] == dot[y - i][x + i])
@@ -788,10 +715,7 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         }
         dot[y][x] = 'A';
         system("cls");
-        cout << endl
-             << endl
-             << endl
-             << endl;
+        cout << endl << endl << endl << endl;
         show_frame(dot);
         Sleep(3500);
         system("cls");
@@ -807,14 +731,13 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         count = 0;
     }
 
-    for (i = 0; i < 4; i++) // ���W
+    // 斜線（左上到右下）
+    for (i = 0; i < 4; i++)
     {
         if (y - i >= 0 && x - i >= 0)
         {
             if (dot[y][x] != dot[y - i][x - i])
-            {
                 break;
-            }
             else if (x - i == 0 || y - i == 0)
             {
                 count++;
@@ -830,10 +753,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         if (x + i <= 6 && y + i <= 5)
         {
-            if (dot[y][x] != dot[y + i][x + i]) // �k�U
-            {
+            if (dot[y][x] != dot[y + i][x + i])
                 break;
-            }
             else if (x + i == 6 || y + i == 5)
             {
                 count++;
@@ -847,14 +768,12 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     }
     if (count >= 4)
     {
-        for (i = 1; i < 4; i++) // ���W
+        for (i = 1; i < 4; i++)
         {
             if (y - i >= 0 && x - i >= 0)
             {
                 if (dot[y][x] != dot[y - i][x - i])
-                {
                     break;
-                }
                 else if (x - i == 0 || y - i == 0)
                 {
                     dot[y - i][x - i] = 'A';
@@ -870,10 +789,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (x + i <= 6 && y + i <= 5)
             {
-                if (dot[y][x] != dot[y + i][x + i]) // �k�U
-                {
+                if (dot[y][x] != dot[y + i][x + i])
                     break;
-                }
                 else if (x + i == 6 || y + i == 5)
                 {
                     dot[y + i][x + i] = 'A';
@@ -887,10 +804,7 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         }
         dot[y][x] = 'A';
         system("cls");
-        cout << endl
-             << endl
-             << endl
-             << endl;
+        cout << endl << endl << endl << endl;
         show_frame(dot);
         Sleep(3500);
         system("cls");
@@ -905,14 +819,13 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         count = 0;
     }
+    // 橫線判斷
     for (i = 0; i < 4; i++)
     {
         if (x + i <= 6)
         {
-            if (dot[y][x] != dot[y][x + i]) // �k
-            {
+            if (dot[y][x] != dot[y][x + i])
                 break;
-            }
             else if (x + i == 6)
             {
                 count++;
@@ -928,10 +841,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         if (x - i >= 0)
         {
-            if (dot[y][x] != dot[y][x - i]) // ��
-            {
+            if (dot[y][x] != dot[y][x - i])
                 break;
-            }
             else if (x - i == 0)
             {
                 count++;
@@ -949,10 +860,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (x + i <= 6)
             {
-                if (dot[y][x] != dot[y][x + i]) // �k
-                {
+                if (dot[y][x] != dot[y][x + i])
                     break;
-                }
                 else if (x + i == 6)
                 {
                     dot[y][x + i] = 'A';
@@ -968,10 +877,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (x - i >= 0)
             {
-                if (dot[y][x] != dot[y][x - i]) // ��
-                {
+                if (dot[y][x] != dot[y][x - i])
                     break;
-                }
                 else if (x - i == 0)
                 {
                     dot[y][x - i] = 'A';
@@ -985,10 +892,7 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         }
         dot[y][x] = 'A';
         system("cls");
-        cout << endl
-             << endl
-             << endl
-             << endl;
+        cout << endl << endl << endl << endl;
         show_frame(dot);
         Sleep(3500);
         system("cls");
@@ -1003,14 +907,13 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         count = 0;
     }
+    // 直線判斷
     for (i = 0; i < 4; i++)
     {
         if (y - i >= 0)
         {
-            if (dot[y][x] != dot[y - i][x]) // �W
-            {
+            if (dot[y][x] != dot[y - i][x])
                 break;
-            }
             else if (y - i == 0)
             {
                 count++;
@@ -1026,10 +929,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         if (y + i <= 5)
         {
-            if (dot[y][x] != dot[y + i][x]) // �U
-            {
+            if (dot[y][x] != dot[y + i][x])
                 break;
-            }
             else if (y + i == 5)
             {
                 count++;
@@ -1047,10 +948,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (y - i >= 0)
             {
-                if (dot[y][x] != dot[y - i][x]) // �W
-                {
+                if (dot[y][x] != dot[y - i][x])
                     break;
-                }
                 else if (y - i == 0)
                 {
                     dot[y - i][x] = 'A';
@@ -1066,10 +965,8 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         {
             if (y + i <= 5)
             {
-                if (dot[y][x] != dot[y + i][x]) // �U
-                {
+                if (dot[y][x] != dot[y + i][x])
                     break;
-                }
                 else if (y + i == 5)
                 {
                     dot[y + i][x] = 'A';
@@ -1083,10 +980,7 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
         }
         dot[y][x] = 'A';
         system("cls");
-        cout << endl
-             << endl
-             << endl
-             << endl;
+        cout << endl << endl << endl << endl;
         show_frame(dot);
         Sleep(3000);
         system("cls");
@@ -1101,18 +995,20 @@ void dot_set(char arrow[7], char dot[][7], bool player1, bool player2)
     {
         count = 0;
     }
-    if (num == 42) // �����L�ɪ��P�_
+    // 判斷是否平手
+    if (num == 42)
     {
         system("cls");
-        cout << endl
-             << endl
-             << endl;
+        cout << endl << endl << endl;
         show_frame(dot);
         Sleep(1500);
         tie();
     }
 }
 
+// =====================
+// 檢查某一行是否已滿
+// =====================
 void fullcheck(char dot[][7], char arrow[7])
 {
     int count = 0;
@@ -1122,49 +1018,52 @@ void fullcheck(char dot[][7], char arrow[7])
         {
             for (int k = 6; k >= 0; k--)
             {
-                if ((*(*(dot + k) + i)) == 'O' || ((*(*(dot + k) + i)) == 'X')) // �u�ݢݢ檺�ƶq
+                if ((*(*(dot + k) + i)) == 'O' || ((*(*(dot + k) + i)) == 'X'))
                     count++;
             }
             if (count == 6)
             {
                 Skip[i] = 1;
                 gotoxy(0, 24);
-                cout << endl
-                     << "       �� �� �w �� !                               ";
-                changeplayer = false; // �q�s�^�X
+                cout << endl << "       此行已滿 !                               ";
+                changeplayer = false;
             }
             break;
         }
     }
 }
 
+// =====================
+// 平手處理
+// =====================
 void tie()
 {
     ifstream text;
     string tietext;
     text.open("TIE.txt");
     system("cls");
-    cout << endl
-         << endl;
+    cout << endl << endl;
     while (!text.eof())
     {
         getline(text, tietext);
-        cout << "      " << tietext << endl; // �L�X����e��
+        cout << "      " << tietext << endl;
     }
     Sleep(2500);
     exit(1);
 }
 
+// =====================
+// 結束遊戲（顯示勝利畫面）
+// =====================
 void END(bool player1, bool player2)
 {
     ifstream text;
     string endtext;
-    cout << endl
-         << endl;
+    cout << endl << endl;
     if (player1 && robot == false)
-        text.open("Game_end1.txt"); // Ū�����a1���e��
+        text.open("Game_end1.txt");
     else if (player2 && robot == false)
-        text.open("Game_end2.txt"); // Ū�����a2���e��
+        text.open("Game_end2.txt");
     else if (player1 && robot == true)
         text.open("Player_Win.txt");
     else if (player2 && robot == true)
@@ -1173,12 +1072,15 @@ void END(bool player1, bool player2)
     while (!text.eof())
     {
         getline(text, endtext);
-        cout << "      " << endtext << endl; // �L�X���a��Ӫ��e��
+        cout << "      " << endtext << endl;
     }
     Sleep(2500);
     exit(1);
 }
 
+// =====================
+// 移動游標位置
+// =====================
 void gotoxy(int xpos, int ypos)
 {
     COORD scrn;
@@ -1188,15 +1090,18 @@ void gotoxy(int xpos, int ypos)
     SetConsoleCursorPosition(hOuput, scrn);
 }
 
+// =====================
+// 遊戲開始動畫
+// =====================
 void Gamestartanimation()
 {
     int count = 0;
     ifstream text;
     string startext;
-    text.open("Loading.txt"); // ���J�C��Ū���߫}����
+    text.open("Loading.txt");
     while (count < 20)
     {
-        getline(text, startext); // �H�C�����A�L�X�C���e��
+        getline(text, startext);
         cout << "      " << startext << endl;
         count++;
         if (count == 5 || count == 10 || count == 15)
@@ -1225,12 +1130,16 @@ void Gamestartanimation()
     }
     while (!text.eof())
     {
-        getline(text, startext); // �H�C�����A�L�X�C���e��
+        getline(text, startext);
         cout << "      " << startext << endl;
     }
     Sleep(3000);
     system("cls");
 }
+
+// =====================
+// 設定文字顏色
+// =====================
 void SetColor(int color)
 {
     HANDLE hConsole;
@@ -1238,7 +1147,10 @@ void SetColor(int color)
     SetConsoleTextAttribute(hConsole, color);
 }
 
-void fullline(char dot[][7], char arrow[7]) // ���۰ʤU��vector����Ϊ��禡�A�]����fullcheck�[�c���Ӥ@�ˤ���@�ΡA�~�A�g�@��
+// =====================
+// 檢查所有行是否已滿
+// =====================
+void fullline(char dot[][7], char arrow[7])
 {
     int count = 0;
     for (int i = 0; i < 7; i++)
@@ -1246,7 +1158,7 @@ void fullline(char dot[][7], char arrow[7]) // ���۰ʤU��vector���
         count = 0;
         for (int k = 6; k >= 0; k--)
         {
-            if ((*(*(dot + k) + i)) == 'O' || ((*(*(dot + k) + i)) == 'X')) // �u�ݢݢ檺�ƶq
+            if ((*(*(dot + k) + i)) == 'O' || ((*(*(dot + k) + i)) == 'X'))
                 count++;
         }
         if (count == 6)
